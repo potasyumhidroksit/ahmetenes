@@ -30,7 +30,14 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 
   if (result.ok && result.pending && RESEND_API_KEY) {
-    const token = signEmailToken(email, CONFIRM_TTL_MS, "confirm");
+    let token: string;
+    try {
+      token = signEmailToken(email, CONFIRM_TTL_MS, "confirm");
+    } catch {
+      // Imza sirri yok: kayit geri alinir, sayfa cokmez.
+      await removeSubscriber(email);
+      return respond({ ok: false, error: "Doğrulama e-postası gönderilemedi, tekrar dene." }, 500);
+    }
     // Link Host basligindan degil, yapilandirilmis site adresinden uretilir.
     const confirmUrl = new URL(
       "/api/newsletter/confirm?token=" + encodeURIComponent(token),

@@ -6,8 +6,9 @@ export type Subscriber = { email: string; confirmed: boolean; createdAt: string 
 
 const DIR = process.env.DATA_DIR || "/app/data";
 const FILE = path.join(DIR, "newsletter.json");
-const SECRET =
-  process.env.NEWSLETTER_SECRET || process.env.EMDASH_AUTH_SECRET || "newsletter-secret";
+// Sir yoksa sabit yedege dusulmez (herkesin bildigi anahtarla token uretilebilirdi): imzalama hata verir,
+// dogrulama her token'i reddeder (fail-closed).
+const SECRET = process.env.NEWSLETTER_SECRET || process.env.EMDASH_AUTH_SECRET || "";
 
 let cache: Subscriber[] | null = null;
 let writeChain: Promise<void> = Promise.resolve();
@@ -110,6 +111,7 @@ export async function getSubscribers(): Promise<Subscriber[]> {
 export type TokenPurpose = "confirm" | "unsubscribe";
 
 function tokenSignature(purpose: TokenPurpose, payload: string): string {
+  if (!SECRET) throw new Error("NEWSLETTER_SECRET / EMDASH_AUTH_SECRET tanimli degil");
   return createHmac("sha256", SECRET).update(purpose + "|" + payload).digest("hex");
 }
 
@@ -119,6 +121,7 @@ export function signEmailToken(email: string, ttlMs: number, purpose: TokenPurpo
 }
 
 export function verifyEmailToken(token: string, purpose: TokenPurpose = "confirm"): string | null {
+  if (!SECRET) return null;
   // Sagdan ayristir: e-posta adresi (alan adi) nokta icerir. Eskiden "." ile
   // bolup tam 3 parca bekleniyordu; her gecerli token reddediliyordu.
   const sigAt = token.lastIndexOf(".");

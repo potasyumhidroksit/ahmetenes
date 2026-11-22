@@ -20,7 +20,12 @@ try {
 
 const API_KEY = process.env.RESEND_API_KEY;
 // Sunucudaki src/lib/newsletter.ts ile ayni sir ve sema ("unsubscribe" amacli).
-const SECRET = process.env.NEWSLETTER_SECRET || process.env.EMDASH_AUTH_SECRET || "newsletter-secret";
+// Sir yoksa sabit yedege dusulmez: herkesin bildigi anahtarla uretilen cikis baglantilari sunucuda reddedilir.
+const SECRET = process.env.NEWSLETTER_SECRET || process.env.EMDASH_AUTH_SECRET || "";
+if (!SECRET) {
+  console.error("NEWSLETTER_SECRET / EMDASH_AUTH_SECRET bulunamadı.");
+  process.exit(1);
+}
 const UNSUB_TTL = 2 * 365 * 24 * 60 * 60 * 1000;
 function unsubscribeToken(email) {
   const payload = email + "." + (Date.now() + UNSUB_TTL);
